@@ -11,7 +11,8 @@ const TechPipelineExplorer = () => {
   const [selectedEntity, setSelectedEntity] = useState(null);
   const [selectedYear, setSelectedYear] = useState(2024);
   const [availableYears] = useState([2024, 2023, 2022, 2021, 2020]);
-  
+
+  const [showDropdown, setShowDropdown] = useState(false);
   const [universities, setUniversities] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [currentData, setCurrentData] = useState(null);
@@ -87,8 +88,10 @@ const TechPipelineExplorer = () => {
     }
   };
 
-  const searchEntity = async (term) => {
-    if (!term) return [];
+  const searchEntity = (term) => {
+    if (!term) {
+      return mode === 'university' ? universities : companies;
+    }
     
     if (mode === 'university') {
       return universities.filter(u => 
@@ -197,14 +200,15 @@ const TechPipelineExplorer = () => {
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onFocus={() => setShowDropdown(true)}
+              onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
               placeholder={mode === 'university' ? 'Search universities...' : 'Search companies...'}
               className="w-full pl-14 pr-6 py-5 bg-slate-800/50 border border-slate-700/50 rounded-xl text-white text-lg placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all backdrop-blur-sm"
             />
           </div>
 
           {/* Search Results Dropdown */}
-          {searchTerm && filteredOptions.length > 0 && (
+          {showDropdown && filteredOptions.length > 0 && (
             <div className="max-w-2xl mt-3 bg-slate-800/95 border border-slate-700/50 rounded-xl shadow-2xl backdrop-blur-md overflow-hidden">
               {filteredOptions.slice(0, 8).map((option) => (
                 <button

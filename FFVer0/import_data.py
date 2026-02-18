@@ -1,17 +1,15 @@
 import pandas as pd
 from sqlalchemy.orm import Session
-from database import SessionLocal, engine
+from database import SessionLocal
 import models
 
-# Function to generate a simple short code (e.g., "Temple University" -> "TEMPLE")
+# Function to generate a simple short code
 def generate_short_name(name):
-    # Special cases
     if "Pennsylvania" in name: return "UPENN"
     if "Temple" in name: return "TEMPLE"
     if "Drexel" in name: return "DREXEL"
     if "State" in name: return "PSU"
     if "Georgia" in name: return "GATECH"
-    # Default: First word, uppercase
     return name.split(' ')[0].upper()
 
 def import_csv_data():
@@ -34,7 +32,6 @@ def import_csv_data():
         # --- 1. Find or Create University ---
         university = db.query(models.University).filter(models.University.name == uni_name).first()
         if not university:
-            # Your model requires a short_name, so we generate one
             short_code = generate_short_name(uni_name)
             university = models.University(
                 name=uni_name, 
@@ -54,7 +51,7 @@ def import_csv_data():
             db.refresh(company)
 
         # --- 3. Find or Create Placement ---
-        # We check if a row already exists for this Uni + Company + Year
+        # Check if a row already exists for this Uni + Company + Year
         placement = db.query(models.Placement).filter(
             models.Placement.university_id == university.id,
             models.Placement.company_id == company.id,
@@ -63,6 +60,7 @@ def import_csv_data():
 
         if not placement:
             # Create a new row (initialize counts to 0)
+            # NOTICE: We do NOT pass 'role' here anymore!
             placement = models.Placement(
                 university_id=university.id,
                 company_id=company.id,
@@ -73,7 +71,6 @@ def import_csv_data():
             db.add(placement)
         
         # --- 4. Update the correct column ---
-        # This maps your CSV "Role" to the database columns
         if "Intern" in role_type:
             placement.intern_count += count_val
         else:
