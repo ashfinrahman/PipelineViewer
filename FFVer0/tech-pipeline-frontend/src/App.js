@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Search, Building2, GraduationCap, ArrowRight, TrendingUp } from 'lucide-react';
 
@@ -25,13 +25,6 @@ const TechPipelineExplorer = () => {
     fetchCompanies();
   }, []);
 
-  // Fetch entity data when selection or year changes
-  useEffect(() => {
-    if (selectedEntity) {
-      fetchEntityData();
-    }
-  }, [selectedEntity, selectedYear, mode]);
-
   const fetchUniversities = async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/universities`);
@@ -52,7 +45,9 @@ const TechPipelineExplorer = () => {
     }
   };
 
-  const fetchEntityData = async () => {
+  const fetchEntityData = useCallback(async () => {
+    if (!selectedEntity) return;
+    
     setLoading(true);
     setError(null);
     
@@ -86,7 +81,12 @@ const TechPipelineExplorer = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedEntity, selectedYear, mode]);
+
+  // Fetch entity data when selection or year changes
+  useEffect(() => {
+    fetchEntityData();
+  }, [fetchEntityData]);
 
   const searchEntity = (term) => {
     if (!term) {
@@ -110,6 +110,7 @@ const TechPipelineExplorer = () => {
   const handleSelect = (entity) => {
     setSelectedEntity(entity);
     setSearchTerm('');
+    setShowDropdown(false);
   };
 
   const chartData = currentData 
@@ -200,6 +201,7 @@ const TechPipelineExplorer = () => {
             <input
               type="text"
               value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
               onFocus={() => setShowDropdown(true)}
               onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
               placeholder={mode === 'university' ? 'Search universities...' : 'Search companies...'}
@@ -274,8 +276,107 @@ const TechPipelineExplorer = () => {
               </div>
             </div>
 
-            {/* Chart and Table components remain the same as before */}
-            {/* ... (include the chart and table JSX from the original component) ... */}
+            {/* Chart */}
+            <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-8 backdrop-blur-sm">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xl font-semibold text-white">
+                  {selectedYear} Placement Distribution
+                </h3>
+                <div className="flex gap-6">
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 rounded bg-blue-500"></div>
+                    <span className="text-sm text-slate-300">Interns</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 rounded bg-emerald-500"></div>
+                    <span className="text-sm text-slate-300">New Grads</span>
+                  </div>
+                </div>
+              </div>
+              <ResponsiveContainer width="100%" height={400}>
+                <BarChart data={chartData} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                  <XAxis type="number" stroke="#94a3b8" />
+                  <YAxis dataKey="name" type="category" width={150} stroke="#94a3b8" />
+                  <Tooltip 
+                    contentStyle={{ 
+                      backgroundColor: '#1e293b', 
+                      border: '1px solid #475569',
+                      borderRadius: '8px',
+                      color: '#fff'
+                    }}
+                    formatter={(value, name) => [value + ` ${name === 'intern' ? 'interns' : 'new grads'} (${selectedYear})`, name === 'intern' ? 'Interns' : 'New Grads']}
+                  />
+                  <Bar dataKey="intern" fill="#3b82f6" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="newgrad" fill="#10b981" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Detailed Table */}
+            <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl overflow-hidden backdrop-blur-sm">
+              <div className="px-8 py-5 bg-slate-700/30 border-b border-slate-700/50 flex items-center justify-between">
+                <h3 className="text-xl font-semibold text-white">Detailed Rankings</h3>
+                <span className="px-4 py-2 rounded-full bg-cyan-500/20 text-cyan-300 font-semibold text-sm">
+                  {selectedYear} Academic Year
+                </span>
+              </div>
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-slate-700/30 border-b border-slate-700/50">
+                    <th className="text-left px-8 py-5 text-sm font-semibold text-slate-300 uppercase tracking-wider">
+                      Rank
+                    </th>
+                    <th className="text-left px-8 py-5 text-sm font-semibold text-slate-300 uppercase tracking-wider">
+                      {mode === 'university' ? 'Company' : 'University'}
+                    </th>
+                    <th className="text-right px-8 py-5 text-sm font-semibold text-blue-300 uppercase tracking-wider">
+                      Interns
+                    </th>
+                    <th className="text-right px-8 py-5 text-sm font-semibold text-emerald-300 uppercase tracking-wider">
+                      New Grads
+                    </th>
+                    <th className="text-right px-8 py-5 text-sm font-semibold text-slate-300 uppercase tracking-wider">
+                      Total
+                    </th>
+                    <th className="text-right px-8 py-5 text-sm font-semibold text-slate-300 uppercase tracking-wider">
+                      Percentage
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {chartData.map((item, index) => (
+                    <tr 
+                      key={index}
+                      className="border-b border-slate-700/30 hover:bg-slate-700/20 transition-colors"
+                    >
+                      <td className="px-8 py-5">
+                        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-500 text-white font-bold text-sm">
+                          {index + 1}
+                        </div>
+                      </td>
+                      <td className="px-8 py-5 text-white font-medium text-lg">
+                        {item.name}
+                      </td>
+                      <td className="px-8 py-5 text-right text-blue-300 text-lg font-semibold">
+                        {item.intern.toLocaleString()}
+                      </td>
+                      <td className="px-8 py-5 text-right text-emerald-300 text-lg font-semibold">
+                        {item.newgrad.toLocaleString()}
+                      </td>
+                      <td className="px-8 py-5 text-right text-slate-300 text-lg font-semibold">
+                        {item.total.toLocaleString()}
+                      </td>
+                      <td className="px-8 py-5 text-right">
+                        <span className="inline-flex items-center px-4 py-2 rounded-full bg-cyan-500/20 text-cyan-300 font-semibold">
+                          {item.percentage}%
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
