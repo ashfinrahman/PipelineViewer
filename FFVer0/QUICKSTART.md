@@ -7,6 +7,7 @@ This guide will help you get both the frontend and backend running.
 ## Backend Setup
 
 ### 1. Install PostgreSQL
+
 ```bash
 # macOS
 brew install postgresql
@@ -21,6 +22,7 @@ sudo systemctl start postgresql
 ```
 
 ### 2. Create Database
+
 ```bash
 # Create database
 createdb tech_pipeline_db
@@ -32,6 +34,7 @@ CREATE DATABASE tech_pipeline_db;
 ```
 
 ### 3. Set up Python Backend
+
 ```bash
 cd backend
 
@@ -49,12 +52,14 @@ cp .env.example .env
 ```
 
 ### 4. Initialize Database with Sample Data
+
 ```bash
 # This will create tables and add sample data
 python init_db.py
 ```
 
 ### 5. Run the Backend
+
 ```bash
 python main.py
 ```
@@ -66,6 +71,7 @@ API Documentation: http://localhost:8000/docs
 ## Frontend Setup
 
 ### 1. Set up Node.js Project
+
 ```bash
 # Create a new React project (if you haven't already)
 npx create-react-app tech-pipeline-frontend
@@ -76,29 +82,34 @@ npm install recharts lucide-react
 ```
 
 ### 2. Replace App.jsx
+
 Copy the `tech-pipeline-explorer.jsx` file content into your `src/App.js`
 
 ### 3. Update API Calls
+
 In the frontend code, update the mock data to fetch from the backend API:
 
 ```javascript
 // Example: Replace mock data with API calls
 const fetchUniversityData = async (shortName, year) => {
   // Get university
-  const uniResponse = await fetch(`http://localhost:8000/universities/search/${shortName}`);
+  const uniResponse = await fetch(
+    `http://localhost:8000/universities/search/${shortName}`,
+  );
   const university = await uniResponse.json();
-  
+
   // Get placements
   const placementsResponse = await fetch(
-    `http://localhost:8000/universities/${university.id}/placements?year=${year}`
+    `http://localhost:8000/universities/${university.id}/placements?year=${year}`,
   );
   const placements = await placementsResponse.json();
-  
+
   return { ...university, companies: placements };
 };
 ```
 
 ### 4. Run the Frontend
+
 ```bash
 npm start
 ```
@@ -108,6 +119,7 @@ Frontend will be available at: http://localhost:3000
 ## Testing the Full Stack
 
 ### 1. Test Backend API
+
 ```bash
 # Get all universities
 curl http://localhost:8000/universities
@@ -122,6 +134,7 @@ curl "http://localhost:8000/analytics/top-pipelines?year=2024&limit=10"
 ```
 
 ### 2. Import Sample Data
+
 ```bash
 # Generate sample CSV
 python generate_sample_csv.py
@@ -131,6 +144,7 @@ curl -X POST http://localhost:8000/import/csv -F "file=@sample_placements.csv"
 ```
 
 ### 3. Test Frontend
+
 1. Open http://localhost:3000
 2. Toggle between "University → Companies" and "Company → Universities"
 3. Search for universities like "UIUC", "Stanford", "MIT"
@@ -173,10 +187,13 @@ curl -X POST http://localhost:8000/import/csv -F "file=@sample_placements.csv"
 ## Common Issues
 
 ### Database Connection Error
+
 ```
 Error: could not connect to server
 ```
+
 **Solution**: Make sure PostgreSQL is running
+
 ```bash
 # macOS
 brew services start postgresql
@@ -186,10 +203,13 @@ sudo systemctl start postgresql
 ```
 
 ### Port Already in Use
+
 ```
 Error: Address already in use
 ```
+
 **Solution**: Kill the process using the port
+
 ```bash
 # Find process on port 8000
 lsof -i :8000
@@ -200,9 +220,11 @@ uvicorn main:app --port 8001
 ```
 
 ### CORS Error in Frontend
+
 ```
 Access to fetch has been blocked by CORS policy
 ```
+
 **Solution**: Make sure the backend CORS middleware is configured correctly in `main.py`
 
 ## Next Steps
@@ -229,6 +251,7 @@ Access to fetch has been blocked by CORS policy
 ## Support
 
 If you encounter any issues:
+
 1. Check the console for error messages
 2. Verify database connection
 3. Ensure all dependencies are installed
